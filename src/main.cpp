@@ -48,12 +48,12 @@ AceButton * const BUTTONS2[] = { &c0, &c1, &c2, &c3};
 static const uint8_t NUM_LEVELS2 = 5;
 static const uint8_t NUM_BUTTONS2 = 4;
 const uint16_t LEVELS2[] = { 
-    0 /* B1 SEEK > / SOURCE */,
+  0 /* B1 SEEK > / SOURCE */,
   1243 /* SEEK <  / OFF HOOK*/,
   2352 /* VOL +   / ON  HOOK*/,
   3216 /* VOL -   / TALK */,
   4095 /* Open */,
- };
+};
 LadderButtonConfig buttonConfig2(ANALOG_PIN2, NUM_LEVELS2, LEVELS2, NUM_BUTTONS2, BUTTONS2);
 
 
@@ -71,21 +71,52 @@ String swcB[]= {
   "Talk",
 };
 
-static const uint8_t swcA_states[] = {
-  0, // open
+static const uint16_t swcA_states[] = {
   1, // seek >
   2, // seek <
-  3, // vol +
-  4, // vol -
-  5, // mute
-};
-static const uint8_t swcB_states[] = {
+  4, // vol +
+  8, // vol -
+  16, // mute
   0, // open
-  6, // source
-  7, // off hook
-  8, // on hook
-  9  // talk
 };
+static const uint16_t swcB_states[] = {
+  32, // source
+  64, // off hook
+  128, // on hook
+  256,  // talk
+  0, // open
+};
+
+static const int numpins = 9;
+byte const outPins [numpins] = {SW_1_A,SW_2_A,SW_3_A,SW_4_A,SW_5_A,SW_1_B,SW_2_B,SW_3_B,SW_4_B};
+
+// input: dec number for bin output
+void setOutputSwc(int state){ 
+  // we want state to be 0-9, 0 is none pressed, 9 is last button
+  // int cmd = swc_states[state];
+
+  uint16_t nineBitValue = state & 0x1FF;
+  Serial.print("Setting state:");
+  Serial.println((state));
+  Serial.println(("9bit: ",nineBitValue));
+
+  // Serial.print(" as: ");
+  // Serial.println(F(nineBitValue));
+  // int valuetooutput = 32;
+  for (size_t i = 0; i < numpins; i++)
+  {
+    // int value = 1<<i;
+    bool bitValue = (state & (1 << i)) != 0;
+    Serial.print(("Setting pin: "));
+    Serial.print(outPins[i]);
+    Serial.print((" to: "));
+    // Serial.println((value));
+    Serial.println(bitValue ? 0 : 1);
+    digitalWrite(outPins[i],!bitValue);
+  }
+  // digitalWrite(outPins[i],nineBitValue[&value]); // set corresponding pin to corresponding bit, untested
+  
+}
 
 // Define the event handlers.
 void handleEvent1(AceButton* button, uint8_t eventType, uint8_t buttonState) {
@@ -99,10 +130,12 @@ void handleEvent1(AceButton* button, uint8_t eventType, uint8_t buttonState) {
   if (swPress == 0)
   {
     Serial.println((swcA[swButton]));
+    setOutputSwc(swcA_states[swButton]);
   }
   else if (swPress == 1)
   {
     Serial.println(("BTN Released"));
+    setOutputSwc(swcA_states[5]);
   };
   
   
@@ -119,10 +152,12 @@ void handleEvent2(AceButton* button, uint8_t eventType, uint8_t buttonState) {
   if (swPress == 0)
   {
     Serial.println((swcB[swButton]));
+    setOutputSwc(swcB_states[swButton]);
   }
   else if (swPress == 1)
   {
     Serial.println(("BTN Released"));
+    setOutputSwc(swcB_states[4]);
   };
 };
 
@@ -130,8 +165,8 @@ void setup() {
   Serial.begin(115200); 
   while (!Serial); // Wait until Serial is ready - Leonardo/Micro
   Serial.println(F("setup(): begin"));
-  pinMode(ANALOG_PIN1, INPUT);
-  pinMode(ANALOG_PIN2, INPUT);
+  pinMode(ANALOG_PIN1, INPUT_PULLUP);
+  pinMode(ANALOG_PIN2, INPUT_PULLUP);
 
   // use open drain since we will use 5v resistor ladder
   pinMode(SW_1_A, OUTPUT_OPEN_DRAIN);
