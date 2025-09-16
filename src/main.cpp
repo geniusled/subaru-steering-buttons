@@ -4,7 +4,7 @@
 #include <Arduino.h>
 #include <AceButton.h>
 using namespace ace_button;
-#define CALIBRATE 1
+#define CALIBRATE 0
 // output pins
 static const uint8_t SW_1_A = GPIO_NUM_16; //seek >
 static const uint8_t SW_2_A = GPIO_NUM_17; //seek <
@@ -30,12 +30,12 @@ static const uint8_t NUM_LEVELS1 = 7;
 static const uint8_t NUM_BUTTONS1 = 6;
 const uint16_t LEVELS1[NUM_LEVELS1] = { 
   0 /* vol+ */,
-  1000 /* vol-*/,
-  1243 /* seek >*/,
-  2352 /* seek <*/,
-  3216 /* list*/,
-  3780 /* back */,
-  4095 /* Open */,
+  40,//1000 /* vol-*/,
+  275,//1243 /* seek >*/,
+  610,//2352 /* seek <*/,
+  1090,//3216 /* list*/,
+  1910, //3780 /* back */,
+  4095,// 4095 /* Open */,
  };
 LadderButtonConfig buttonConfig1(ANALOG_PIN1, NUM_LEVELS1, LEVELS1, NUM_BUTTONS1, BUTTONS1);
 
@@ -45,16 +45,17 @@ AceButton c0(nullptr, 0);
 AceButton c1(nullptr, 1);
 AceButton c2(nullptr, 2);
 AceButton c3(nullptr, 3);
+AceButton c4(nullptr, 4);
 // AceButton c4(nullptr, 4);
-AceButton * const BUTTONS2[] = { &c0, &c1, &c2, &c3};
+AceButton * const BUTTONS2[] = { &c0, &c1, &c2, &c3, &c4};
 static const uint8_t NUM_LEVELS2 = 6;
 static const uint8_t NUM_BUTTONS2 = 5;
 const uint16_t LEVELS2[] = { 
   0 /* Mute */,
-  1243 /* Talk*/,
-  2352 /* source*/,
-  3216 /* off_hook */,
-  3500 /* on_hook */,
+  45,//1243 /* Talk*/,
+  270,//2352 /* source*/,
+  625,//3216 /* off_hook */,
+  1102,//3500 /* on_hook */,
   4095 /* Open */,
 };
 LadderButtonConfig buttonConfig2(ANALOG_PIN2, NUM_LEVELS2, LEVELS2, NUM_BUTTONS2, BUTTONS2);
@@ -143,11 +144,11 @@ void setOutputSwc(int state){
   {
     // int value = 1<<i;
     bool bitValue = (state & (1 << i)) != 0;
-    // Serial.print(("Setting pin: "));
-    // Serial.print(outPins[i]);
-    // Serial.print((" to: "));
+    Serial.print(("Setting pin: "));
+    Serial.print(outPins[i]);
+    Serial.print((" to: "));
     // Serial.println((value));
-    // Serial.println(bitValue ? 0 : 1);
+    Serial.println(bitValue ? 0 : 1);
     digitalWrite(outPins[i],!bitValue);
   }
   // digitalWrite(outPins[i],nineBitValue[&value]); // set corresponding pin to corresponding bit, untested
@@ -194,7 +195,7 @@ void handleEvent2(AceButton* button, uint8_t eventType, uint8_t buttonState) {
   else if (swPress == 1)
   {
     Serial.println(("BTN Released"));
-    setOutputSwc(inputswcB_states[4]);
+    setOutputSwc(inputswcB_states[5]);
   };
 };
 
