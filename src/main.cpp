@@ -200,6 +200,7 @@ void handleEvent2(AceButton* button, uint8_t eventType, uint8_t buttonState) {
 };
 
 void setup() {
+  delay(1000);
   Serial.begin(115200); 
   while (!Serial); // Wait until Serial is ready - Leonardo/Micro
   Serial.println(F("setup(): begin"));
@@ -227,6 +228,15 @@ void setup() {
   pinMode(SW_2_B, OUTPUT_OPEN_DRAIN);
   pinMode(SW_3_B, OUTPUT_OPEN_DRAIN);
   pinMode(SW_4_B, OUTPUT_OPEN_DRAIN);
+  digitalWrite(SW_1_A,HIGH);
+  digitalWrite(SW_2_A,HIGH);
+  digitalWrite(SW_3_A,HIGH);
+  digitalWrite(SW_4_A,HIGH);
+  digitalWrite(SW_5_A,HIGH);
+  digitalWrite(SW_1_B,HIGH);
+  digitalWrite(SW_2_B,HIGH);
+  digitalWrite(SW_3_B,HIGH);
+  digitalWrite(SW_4_B,HIGH);
 
   buttonConfig1.setEventHandler(handleEvent1);
   buttonConfig2.setEventHandler(handleEvent2);
