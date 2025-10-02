@@ -1,11 +1,15 @@
 // inspired from https://github.com/bxparks/AceButton/discussions/108
 
+/*
+using esp32 to take resistor ladder buttons signals from subaru 2018 (11 buttons) and remap them to newer (9 buttons) head unit radio
+*/
+
 #include <stdint.h>
 #include <Arduino.h>
 #include <AceButton.h>
 using namespace ace_button;
-#define CALIBRATE 0
-// output pins
+#define CALIBRATE 0 // flag to compile in calibrate mode to output adc readings to serial and dont operate normally
+// output pins def
 static const uint8_t SW_1_A = GPIO_NUM_16; //seek >
 static const uint8_t SW_2_A = GPIO_NUM_17; //seek <
 static const uint8_t SW_3_A = GPIO_NUM_18; //VOL+
@@ -17,7 +21,7 @@ static const uint8_t SW_2_B = GPIO_NUM_23; //Off Hook
 static const uint8_t SW_3_B = GPIO_NUM_25; //On Hook
 static const uint8_t SW_4_B = GPIO_NUM_26; //Talk
 
-// create buttons for Ladder 1
+// create buttons for swc1 resistor Ladder
 uint8_t ANALOG_PIN1 = GPIO_NUM_34;
 AceButton b0(nullptr, 0);
 AceButton b1(nullptr, 1);
@@ -28,35 +32,34 @@ AceButton b5(nullptr, 5);
 AceButton * const BUTTONS1[] = { &b0, &b1, &b2, &b3, &b4, &b5 };
 static const uint8_t NUM_LEVELS1 = 7;
 static const uint8_t NUM_BUTTONS1 = 6;
-const uint16_t LEVELS1[NUM_LEVELS1] = { 
-  0 /* vol+ */,
-  40,//1000 /* vol-*/,
-  275,//1243 /* seek >*/,
-  610,//2352 /* seek <*/,
-  1090,//3216 /* list*/,
-  1910, //3780 /* back */,
-  4095,// 4095 /* Open */,
+const uint16_t LEVELS1[NUM_LEVELS1] = { // adc readings for input buttons 2
+  0,
+  40,
+  275,
+  610,
+  1090,
+  1910,
+  4095,
  };
 LadderButtonConfig buttonConfig1(ANALOG_PIN1, NUM_LEVELS1, LEVELS1, NUM_BUTTONS1, BUTTONS1);
 
-// create buttons for Ladder 2
+// create buttons for swc2 resistor Ladder
 uint8_t ANALOG_PIN2 = GPIO_NUM_35;
 AceButton c0(nullptr, 0);
 AceButton c1(nullptr, 1);
 AceButton c2(nullptr, 2);
 AceButton c3(nullptr, 3);
 AceButton c4(nullptr, 4);
-// AceButton c4(nullptr, 4);
 AceButton * const BUTTONS2[] = { &c0, &c1, &c2, &c3, &c4};
 static const uint8_t NUM_LEVELS2 = 6;
 static const uint8_t NUM_BUTTONS2 = 5;
-const uint16_t LEVELS2[] = { 
-  0 /* Mute */,
-  45,//1243 /* Talk*/,
-  270,//2352 /* source*/,
-  625,//3216 /* off_hook */,
-  1102,//3500 /* on_hook */,
-  4095 /* Open */,
+const uint16_t LEVELS2[] = { // adc readings for input buttons 2
+  0,
+  45,
+  270,
+  625,
+  1102,
+  4095
 };
 LadderButtonConfig buttonConfig2(ANALOG_PIN2, NUM_LEVELS2, LEVELS2, NUM_BUTTONS2, BUTTONS2);
 
@@ -78,21 +81,6 @@ String swcB[]= {
 };
 
 
-static const uint16_t swcA_states[] = {
-  1, // seek >
-  2, // seek <
-  4, // vol +
-  8, // vol -
-  16, // mute
-  0, // open
-};
-static const uint16_t swcB_states[] = {
-  32, // source
-  64, // off hook
-  128, // on hook
-  256,  // talk
-  0, // open
-};
 static const uint16_t inputswcA_states[] = {
   4, // vol +
   8, // vol -
@@ -117,9 +105,8 @@ byte const outPins [numpins] = {SW_1_A,SW_2_A,SW_3_A,SW_4_A,SW_5_A,SW_1_B,SW_2_B
 
 void calibrateAnalogRead() {
   static uint16_t prevMillis;
-
-  // The (uint16_t) cast is required on 32-bit processors, harmless on 8-bit.
   uint16_t nowMillis = millis();
+
   if ((uint16_t) (nowMillis - prevMillis) >= 1000) {
     prevMillis = nowMillis;
 
@@ -136,29 +123,25 @@ void calibrateAnalogRead() {
 // input: dec number for bin output
 void setOutputSwc(int state){ 
 
-  // uint16_t nineBitValue = state & 0x1FF;
   Serial.print("Setting state:");
   Serial.println((state));
 
   for (size_t i = 0; i < numpins; i++)
   {
-    // int value = 1<<i;
     bool bitValue = (state & (1 << i)) != 0;
     Serial.print(("Setting pin: "));
     Serial.print(outPins[i]);
     Serial.print((" to: "));
-    // Serial.println((value));
     Serial.println(bitValue ? 0 : 1);
-    digitalWrite(outPins[i],!bitValue);
+    digitalWrite(outPins[i],!bitValue); // invert value since we set dec input sets 1 to pin to short to ground
   }
-  // digitalWrite(outPins[i],nineBitValue[&value]); // set corresponding pin to corresponding bit, untested
-  
 }
 
-// Define the event handlers.
+// handle button events from swc1
 void handleEvent1(AceButton* button, uint8_t eventType, uint8_t buttonState) {
   uint8_t swButton = button->getPin();
   uint8_t swPress = (eventType);
+  // to debug acebutton lib
   // Serial.print(F("handleEvent1(): "));
   // Serial.print(F("virtualPin: "));
   // Serial.print(swButton);
@@ -167,7 +150,6 @@ void handleEvent1(AceButton* button, uint8_t eventType, uint8_t buttonState) {
   if (swPress == 0)
   {
     Serial.println((swcA[swButton]));
-    // setOutputSwc(swcA_states[swButton]);
     setOutputSwc(inputswcA_states[swButton]);
   }
   else if (swPress == 1)
@@ -178,9 +160,11 @@ void handleEvent1(AceButton* button, uint8_t eventType, uint8_t buttonState) {
   
   
 };
+// handle button events from swc2
 void handleEvent2(AceButton* button, uint8_t eventType, uint8_t buttonState) {
   uint8_t swButton = button->getPin();
   uint8_t swPress = (eventType);
+  // to debug acebutton lib
   // Serial.print(F("handleEvent2(): "));
   // Serial.print(F("virtualPin: "));
   // Serial.print(swButton);
@@ -200,23 +184,10 @@ void handleEvent2(AceButton* button, uint8_t eventType, uint8_t buttonState) {
 };
 
 void setup() {
-  delay(1000);
-  Serial.begin(115200); 
-  while (!Serial); // Wait until Serial is ready - Leonardo/Micro
-  Serial.println(F("setup(): begin"));
-  if (CALIBRATE)
-  {
-    while (1)
-    {
-      calibrateAnalogRead();
-      /* code */
-    }
-    
-  }
-  
-  pinMode(ANALOG_PIN1, INPUT_PULLUP);
+  //note: with arduino you cant setup input_pullup for adc since analog read seems to reset the pinmode. use hardware pullup
+  pinMode(ANALOG_PIN1, INPUT_PULLUP); 
   pinMode(ANALOG_PIN2, INPUT_PULLUP);
-
+  
   // use open drain since we will use 5v resistor ladder
   pinMode(SW_1_A, OUTPUT_OPEN_DRAIN);
   pinMode(SW_2_A, OUTPUT_OPEN_DRAIN);
@@ -237,7 +208,18 @@ void setup() {
   digitalWrite(SW_2_B,HIGH);
   digitalWrite(SW_3_B,HIGH);
   digitalWrite(SW_4_B,HIGH);
-
+  delay(1000);
+  Serial.begin(115200); 
+  while (!Serial); // Wait until Serial is ready
+  Serial.println(F("setup(): begin"));
+  if (CALIBRATE)
+  {
+    while (1)
+    {
+      calibrateAnalogRead();
+    }
+  }
+  
   buttonConfig1.setEventHandler(handleEvent1);
   buttonConfig2.setEventHandler(handleEvent2);
 }
